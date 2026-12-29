@@ -349,9 +349,7 @@ class Paginator:
         return self
 
     def _is_max(self):
-        if self.n_max and self.n >= self.n_max:
-            return True
-        return False
+        return self.n_max is not None and self.n >= self.n_max
 
     def __next__(self):
         if self._next_value is None or self._is_max():
@@ -384,7 +382,11 @@ class Paginator:
             else:
                 self._next_value = None
 
-        self.n = self.n + len(r)
+        # Keep per-page fixed so page offsets stay correct. Truncate in place
+        # to retain the response type and the server's metadata.
+        if self.n_max is not None and self.n + len(r) > self.n_max:
+            del r[self.n_max - self.n :]
+        self.n += len(r)
 
         return r
 

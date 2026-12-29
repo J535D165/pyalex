@@ -5,6 +5,8 @@ import pytest
 
 import pyalex
 from pyalex import Authors
+from pyalex.api import Author
+from pyalex.api import OpenAlexResponseList
 from pyalex.api import Paginator
 
 pyalex.config.max_retries = 10
@@ -35,6 +37,35 @@ def requires_api_key(reason="OpenAlex requires authentication for this operation
         return wrapper
 
     return decorator
+
+
+@pytest.mark.parametrize("method", ["cursor", "page"])
+@pytest.mark.parametrize("limit, sizes", [(0, []), (1, [1]), (4, [3, 1]), (6, [3, 3])])
+def test_paginate_exact_limit(monkeypatch, method, limit, sizes):
+    query = Authors()
+    calls = []
+
+    def get_page(url, session):
+        calls.append(url)
+        page = len(calls)
+        assert page <= 2, "requested a page past the limit"
+        return OpenAlexResponseList(
+            [{"id": i} for i in range(3 * (page - 1), 3 * page)],
+            {"page": page, "next_cursor": f"cursor-{page}", "count": 20},
+            Author,
+        )
+
+    monkeypatch.setattr(query, "_get_from_url", get_page)
+    pager = query.paginate(method=method, per_page=3, n_max=limit)
+    pages = list(pager)
+
+    assert [len(page) for page in pages] == sizes
+    assert [author["id"] for page in pages for author in page] == list(range(limit))
+    assert pager.n == limit
+    assert len(calls) == len(sizes)
+    for page in pages:
+        assert page.meta["count"] == 20
+        assert isinstance(page[0], Author)
 
 
 @requires_api_key(reason="OpenAlex requires authentication for unfiltered queries")
