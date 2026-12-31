@@ -208,6 +208,21 @@ def test_works_multifilter():
     # assert r["meta"]["count"] == c["count"]
 
 
+def test_logical_filter_url_is_repeatable():
+    query = Works().filter_not(doi="10.1207/s15327809jls0703&4_2")
+    expected = (
+        "https://api.openalex.org/works?filter=doi:!10.1207%2Fs15327809jls0703%264_2"
+    )
+
+    first = query.url
+    assert query.url == first == expected
+
+
+def test_logical_filter_boolean():
+    query = Works().filter_not(is_oa=True)
+    assert query.url == "https://api.openalex.org/works?filter=is_oa:!true"
+
+
 def test_works_url():
     url = "https://api.openalex.org/works?filter=publication_year:2020,is_oa:true"
 

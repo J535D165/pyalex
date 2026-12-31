@@ -118,9 +118,8 @@ def _quote_oa_value(v):
     if isinstance(v, bool):
         return str(v).lower()
 
-    if isinstance(v, _LogicalExpression) and isinstance(v.value, str):
-        v.value = quote_plus(v.value)
-        return v
+    if isinstance(v, _LogicalExpression):
+        return f"{v.token}{_quote_oa_value(v.value)}"
 
     if isinstance(v, str):
         return quote_plus(v)
